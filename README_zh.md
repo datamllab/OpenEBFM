@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://www.alphaxiv.org/abs/2610.openesm"><img src="https://img.shields.io/badge/arXiv-2610.openesm-B31B1B?style=for-the-badge&logo=arxiv&logoColor=white" alt="arXiv"/></a>
+  <a href="https://arxiv.org/pdf/2610.33005"><img src="https://img.shields.io/badge/arXiv-2610.33005-B31B1B?style=for-the-badge&logo=arxiv&logoColor=white" alt="arXiv"/></a>
   <a href="https://github.com/datamllab/openebfm"><img src="https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub"/></a>
   <a href="https://huggingface.co/collections/guan-wang/openebfm"><img src="https://img.shields.io/badge/HuggingFace-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black" alt="Hugging Face"/></a>
 </p>
@@ -20,7 +20,7 @@
 
 ## 🎉 更新
 
-- **2026-10-23** — ✨✨ 技术报告发布，见[技术报告](docs/EBFM-technical-report.pdf)。
+- **2026-10-23** — ✨✨ 技术报告发布，见[技术报告](https://arxiv.org/pdf/2610.33005)。
 - **2026-10-07** — ✨✨ 完整代码库发布。
 
 ## 🚀 快速开始
@@ -279,11 +279,14 @@ python -m scripts.chat --help
 如果本项目对你的工作有帮助，欢迎 star 并引用：
 
 ```bibtex
-@misc{pu-openesm-energy-steered-models,
-  author = {Pu, Yuan and Lu, Yudong and Wang, Ting and Hong, Zhicong and Li, Qinuo and Wu, Xuansheng and Zou, Na and Hu, Xia and Wang, Guanchu},
-  keywords = {Computation and Language (cs.CL), Machine Learning (cs.LG), Energy-Based Models, Foundation Models, Language Modeling, Energy Steering, Scaling},
+@misc{pu2026openesmenergysteeredmodelsscalable,
   title = {OpenESM: Energy-Steered Models Are Scalable Foundation Learners},
-  publisher = {arXiv}
+  author = {Yuan Pu and Yudong Lu and Ting Wang and Zhicong Hong and Qinuo Li and Xuansheng Wu and Na Zou and Xia Hu and Guanchu Wang},
+  year = {2026},
+  eprint = {2610.33005},
+  archivePrefix = {arXiv},
+  primaryClass = {cs.CL},
+  url = {https://arxiv.org/abs/2610.33005},
 }
 ```
 
