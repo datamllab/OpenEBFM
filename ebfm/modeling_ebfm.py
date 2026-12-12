@@ -108,7 +108,7 @@ def ebfm_depth_scaling(depth, aspect_ratio=64):
     }
 
 
-model_sizes = {f"d{depth}": ebfm_depth_scaling(depth) for depth in range(4, 29, 2)}
+model_sizes = {f"d{depth}": ebfm_depth_scaling(depth) for depth in range(2, 29, 2)}
 
 
 def init_whole_model_weights(

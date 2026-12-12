@@ -1,5 +1,7 @@
 """Checkpoint callbacks that guard against low disk space."""
 
+import json
+import math
 import re
 import shutil
 from pathlib import Path
@@ -106,6 +108,89 @@ class DiskAwareCheckpoint(ModelCheckpoint):
                     batch_progress.current.completed -= 1
 
 
+class HFCheckpointSelection(Callback):
+    """Keep the lowest validation BPB independently of training checkpoint retention."""
+
+    def __init__(self, dirpath, min_free_gb):
+        self.dirpath = Path(dirpath).resolve() / "hf_candidates"
+        self.min_free_gb = min_free_gb
+        self.best = None
+        self.last_validation = None
+
+    def state_dict(self):
+        return {"best": self.best}
+
+    def load_state_dict(self, state_dict):
+        self.best = state_dict["best"]
+
+    def on_train_start(self, trainer, pl_module):
+        if trainer.ckpt_path:
+            # An off-interval final validation happens after the resume checkpoint was written.
+            checkpoint = Path(trainer.ckpt_path)
+            record = checkpoint.with_suffix(".valid_bpb.json")
+            if record.is_file():
+                validation = json.loads(record.read_text())
+                if (validation["global_step"] == trainer.global_step
+                        and validation["checkpoint_mtime_ns"] == checkpoint.stat().st_mtime_ns):
+                    self._consider(trainer, validation["valid_bpb"])
+
+    def on_validation_end(self, trainer, pl_module):
+        if trainer.sanity_checking or trainer.state.fn != "fit":
+            return
+        metric = trainer.callback_metrics.get("valid_bpb")
+        if metric is None:
+            return
+        score = float(metric)
+        self._consider(trainer, score)
+
+    def _consider(self, trainer, score):
+        step = trainer.global_step
+        self.last_validation = (step, score)
+        if not math.isfinite(score) or (self.best and score >= self.best["valid_bpb"]):
+            return
+
+        self.dirpath.mkdir(parents=True, exist_ok=True)
+        enough_space = shutil.disk_usage(self.dirpath).free >= self.min_free_gb * 1024**3
+        if not trainer.strategy.broadcast(enough_space):
+            raise RuntimeError(f"Insufficient free space for the best BPB checkpoint in {self.dirpath}")
+        path = self.dirpath / f"best-step={step}.ckpt"
+        trainer.save_checkpoint(str(path), weights_only=True)
+        previous = Path(self.best["checkpoint"]) if self.best else None
+        self.best = {"checkpoint": str(path), "global_step": step, "valid_bpb": score}
+        if trainer.is_global_zero and previous and previous.parent == self.dirpath and previous != path:
+            previous.unlink(missing_ok=True)
+
+    def select_for_export(self, trainer, pl_module, final_path):
+        if not trainer.enable_validation:
+            return None
+        if not final_path:
+            return self.best
+        if not Path(final_path).exists():
+            raise FileNotFoundError(f"No final checkpoint available for validation: {final_path!r}")
+        step = trainer.global_step
+        if self.last_validation is not None and self.last_validation[0] == step:
+            _, score = self.last_validation
+        else:
+            # Evaluate the saved final weights on all ranks, after saving resume state.
+            results = trainer.validate(
+                pl_module, ckpt_path=final_path, weights_only=False, verbose=False
+            )
+            score = float(results[0]["valid_bpb"])
+            if math.isfinite(score) and trainer.is_global_zero:
+                checkpoint = Path(final_path)
+                record = checkpoint.with_suffix(".valid_bpb.json")
+                tmp = record.with_suffix(".json.tmp")
+                tmp.write_text(json.dumps({
+                    "global_step": step,
+                    "valid_bpb": score,
+                    "checkpoint_mtime_ns": checkpoint.stat().st_mtime_ns,
+                }) + "\n")
+                tmp.replace(record)
+        if math.isfinite(score) and (self.best is None or score <= self.best["valid_bpb"]):
+            return {"checkpoint": str(final_path), "global_step": step, "valid_bpb": score}
+        return self.best
+
+
 class DiskAwareFinalCheckpoint(Callback):
     """Save the final training state while counting it against top-k retention."""
 
@@ -194,6 +279,7 @@ class DiskAwareFinalCheckpoint(Callback):
 
         for path in self._final_checkpoints(current_final_path=current_final_path):
             self._unlink(path, "old final checkpoint")
+            path.with_suffix(".valid_bpb.json").unlink(missing_ok=True)
 
         if keep_monitored is None:
             return

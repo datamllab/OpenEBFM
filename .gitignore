@@ -46,4 +46,7 @@ next.md
 # Local release helper; keep credentials and staging logic out of GitHub.
 publish_openesm.sh
 
+# Local offline energy diagnostics script; keep out of GitHub.
+scripts/diagnose_energy.py
+
 uv.lock

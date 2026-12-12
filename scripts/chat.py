@@ -562,7 +562,7 @@ def run_web(
     class CommandRequest(BaseModel):
         command: str
 
-    app = FastAPI(title="EBFM Chat")
+    app = FastAPI(title="EBFL Chat")
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["*"],
@@ -581,7 +581,7 @@ def run_web(
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>EBFM Chat</title>
+    <title>EBFL Chat</title>
     <style>
         :root { color-scheme: light; }
         * { box-sizing: border-box; }
@@ -627,7 +627,7 @@ def run_web(
         <button class="new-btn" onclick="newConversation()" title="New Conversation (Ctrl+Shift+N)">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
         </button>
-        <h1>EBFM Chat</h1><span class="header-tag">Energy-Steered Model</span>
+        <h1>EBFL Chat</h1><span class="header-tag">Energy-based Foundation Learning</span>
     </div></div>
     <div class="chat-container" id="chatContainer"><div class="chat-wrapper" id="chatWrapper"></div></div>
     <div class="input-container"><div class="input-wrapper">

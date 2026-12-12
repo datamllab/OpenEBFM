@@ -111,7 +111,7 @@ Replace the model ID with any repository listed in the collection.
 ## 💬 Chat Demo
 
 <p align="center">
-  <img src="figs/chat.jpg" alt="EBFM Chat web interface" width="850">
+  <img src="figs/chat.jpg" alt="EBFL Chat web interface" width="850">
 </p>
 
 Run the browser chat with the published SFT model:
@@ -190,7 +190,9 @@ outputs/<run-name>/
 └── results/
 ```
 
-When training finishes, `checkpoints_hf/` holds a clean Hugging Face model exported from the final checkpoint.
+Pretraining and SFT export the weights with the lowest finite validation bits per byte (`valid_bpb`) to `checkpoints_hf/`. The final optimizer step is always considered when validation is enabled. If the regular schedule missed that step, the trainer validates the saved final checkpoint with the same validation settings. A tie favors the final checkpoint. `export_provenance.json` records the source checkpoint, optimizer step, and BPB.
+
+The full final checkpoint remains available for resuming. Keep `checkpoints/hf_candidates/` and any adjacent `final-*.valid_bpb.json` with the run to preserve the best score across resumes. Training checkpoint retention still uses the configured monitor. If validation is disabled or yields no finite BPB, the HF export is skipped.
 
 ## Load from Hugging Face
 

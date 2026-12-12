@@ -53,7 +53,11 @@ except ImportError:
 
 from ebfm import logger as text_logger
 from ebfm.common import get_base_dir
-from ebfm.disk_aware_checkpoint import DiskAwareCheckpoint, DiskAwareFinalCheckpoint
+from ebfm.disk_aware_checkpoint import (
+    DiskAwareCheckpoint,
+    DiskAwareFinalCheckpoint,
+    HFCheckpointSelection,
+)
 from ebfm.config import normalize_training_task, parse_with_config, print_resolved_config
 from ebfm.modeling_ebfm import init_wandb_watch, load_checkpoint, model_sizes
 
@@ -189,6 +193,10 @@ def _planned_checkpoint_slots(
         slots += 1
         details.append("final=1")
 
+    if args.limit_val_batches and not args.overfit_batches:
+        slots += 1
+        details.append("best valid_bpb weights=1")
+
     if save_last:
         slots += 1
         details.append("last=1")
@@ -251,7 +259,7 @@ def preflight_checkpoint_disk(
         )
 
 
-def export_hf_checkpoint(args, trainer, candidate_paths, model_trainer):
+def export_hf_checkpoint(args, trainer, selection, model_trainer):
     """Write a clean Hugging Face model next to the run outputs.
 
     Only the model itself is exported (``config.json`` + ``model.safetensors``);
@@ -262,12 +270,12 @@ def export_hf_checkpoint(args, trainer, candidate_paths, model_trainer):
     if not getattr(trainer, "is_global_zero", True):
         return
 
-    checkpoint_path = next(
-        (path for path in candidate_paths if path and os.path.isfile(path)), ""
-    )
-    if not checkpoint_path:
-        print("[hf-export] no checkpoint to export; skipping")
+    if selection is None:
+        print("[hf-export] no finite validation BPB available; skipping")
         return
+    checkpoint_path = selection["checkpoint"]
+    if not os.path.isfile(checkpoint_path):
+        raise FileNotFoundError(f"Missing lowest-BPB checkpoint: {checkpoint_path}")
 
     import ebfm.modeling_ebfm as modeling_ebfm
 
@@ -283,15 +291,17 @@ def export_hf_checkpoint(args, trainer, candidate_paths, model_trainer):
         model_trainer.hparams, "tokenizer_dir", None
     ) or os.path.join(get_base_dir(), "tokenizer")
     output_dir = os.path.join(args.run_dir, "checkpoints_hf")
-    try:
-        model, _ = model_cls.from_legacy_checkpoint(
-            checkpoint_path, tokenizer_path=tokenizer_dir
-        )
-        model.save_pretrained(output_dir, safe_serialization=True)
-    except Exception as exc:  # keep the already-finished training run intact
-        print(f"[hf-export] FAILED for {checkpoint_path}: {type(exc).__name__}: {exc}")
-        return
-    print(f"[hf-export] saved Hugging Face model to {output_dir}")
+    model, _ = model_cls.from_legacy_checkpoint(checkpoint_path, tokenizer_path=tokenizer_dir)
+    model.save_pretrained(output_dir, safe_serialization=True)
+    provenance = os.path.join(output_dir, "export_provenance.json")
+    with open(provenance + ".tmp", "w", encoding="utf-8") as handle:
+        json.dump(selection, handle, indent=2)
+        handle.write("\n")
+    os.replace(provenance + ".tmp", provenance)
+    print(
+        f"[hf-export] step={selection['global_step']} valid_bpb={selection['valid_bpb']:.6f} "
+        f"source={checkpoint_path} -> {output_dir}"
+    )
 
 
 def main(args):
@@ -563,26 +573,25 @@ def main(args):
             print(f"Non-trainable parameters: {name} with shape {param.shape}")
 
     print("$$$$$$$$$$  STARTED TRAINING  $$$$$$$$$$")
+    hf_selection = HFCheckpointSelection(ckpt_dir, args.checkpoint_min_free_gb)
     trainer = set_trainer(
         args,
         wandb_logger,
         checkpoint_callback,
         periodic_checkpoint=periodic_checkpoint,
         final_checkpoint=final_checkpoint,
+        hf_selection=hf_selection,
     )
     resume_training_ckpt = (
         None if args.resume_training_ckpt == "" else args.resume_training_ckpt
     )
     trainer.fit(model_trainer, ckpt_path=resume_training_ckpt, weights_only=False)
-    export_hf_checkpoint(
-        args,
+    selection = hf_selection.select_for_export(
         trainer,
-        [
-            getattr(final_checkpoint, "final_model_path", ""),
-            getattr(checkpoint_callback, "best_model_path", ""),
-        ],
         model_trainer,
+        getattr(final_checkpoint, "final_model_path", None) or resume_training_ckpt,
     )
+    export_hf_checkpoint(args, trainer, selection, model_trainer)
     clear_cache()
 
 
@@ -592,6 +601,7 @@ def set_trainer(
     checkpoint_callback,
     periodic_checkpoint=None,
     final_checkpoint=None,
+    hf_selection=None,
 ):
     torch.autograd.set_detect_anomaly(args.detect_anomaly)
 
@@ -641,6 +651,8 @@ def set_trainer(
     ):
         args.val_check_interval = int(args.val_check_interval)
     callbacks = [checkpoint_callback]
+    if hf_selection is not None:
+        callbacks.insert(0, hf_selection)
     if periodic_checkpoint:
         callbacks.append(periodic_checkpoint)
     if final_checkpoint:

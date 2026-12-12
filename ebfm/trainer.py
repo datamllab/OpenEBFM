@@ -614,6 +614,8 @@ class ModelTrainer(LightningModule):
         self._last_valid_metrics["empty_supervision_batch"] = (
             self._val_empty_supervision_batches
         )
+        # Nats and bytes have already been summed across ranks by calculate_bpb_score.
+        self.log("valid_bpb", torch.tensor(epoch_bpb, device=self.device, dtype=torch.float64), sync_dist=False)
         self.log("valid_loss", epoch_loss, prog_bar=True, sync_dist=False)
         if valid_ppl is not None:
             self.log("valid_perplexity", valid_ppl, prog_bar=True, sync_dist=False)

@@ -94,7 +94,7 @@ print(logits.shape)
 ## 💬 Chat Demo
 
 <p align="center">
-  <img src="figs/chat.jpg" alt="EBFM Chat 网页界面" width="850">
+  <img src="figs/chat.jpg" alt="EBFL Chat 网页界面" width="850">
 </p>
 
 使用 Hugging Face 上发布的 SFT 模型启动网页聊天：
@@ -170,7 +170,9 @@ outputs/<run-name>/
 └── results/
 ```
 
-训练结束后，`checkpoints_hf/` 会保存从最终 checkpoint 导出的 Hugging Face 模型。
+预训练和 SFT 都会把验证集上每字节比特数（`valid_bpb`）最低的有效权重导出到 `checkpoints_hf/`。开启验证时，最后一次优化器更新也参与比较。如果例行验证没有覆盖最后一步，训练器会用相同的验证设置评估已保存的最终 checkpoint。BPB 相同时优先选最终 checkpoint。`export_provenance.json` 记录导出来源、优化器步数及 BPB。
+
+完整的最终 checkpoint 可用于续训。请随实验保留 `checkpoints/hf_candidates/` 和最终 checkpoint 旁的 `final-*.valid_bpb.json`（如有），以便续训时继承最佳分数。常规训练 checkpoint 仍按配置的指标保留。关闭验证或没有有限的 BPB 时，会跳过 HF 导出。
 
 ## 从 Hugging Face 加载
 

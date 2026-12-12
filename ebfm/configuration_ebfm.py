@@ -17,7 +17,7 @@ def _ebfm_depth_scaling(depth, aspect_ratio=64):
 
 
 MODEL_SIZES = {
-    f"d{depth}": _ebfm_depth_scaling(depth) for depth in range(4, 29, 2)
+    f"d{depth}": _ebfm_depth_scaling(depth) for depth in range(2, 29, 2)
 }
 
 
