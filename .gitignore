@@ -49,4 +49,10 @@ publish_openesm.sh
 # Local offline energy diagnostics script; keep out of GitHub.
 scripts/diagnose_energy.py
 
+# Local agent tooling and credential directories; keep out of GitHub.
+.agents/
+.aws/
+.claude/
+.codex/
+
 uv.lock

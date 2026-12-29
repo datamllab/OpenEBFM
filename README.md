@@ -35,6 +35,7 @@
 
 ## 🎉 Updates
 
+- **2026-12-29** — ✨✨ Removed unused `vocab_to_embed` layer and updated parameter-scaling figures.
 - **2026-10-23** — ✨✨ Technical report released. See the [technical report](https://arxiv.org/pdf/2610.33005).
 - **2026-10-07** — ✨✨ Full codebase released.
 
@@ -86,9 +87,9 @@ Use `configs/train.yaml` as the default configuration and set
 
 Pretrained models are published in the
 [EBFM Hugging Face collection](https://huggingface.co/collections/guan-wang/openebfm).
-The collection includes 160M, 520M, and 1B models trained on DCLM, FineWeb, and
-ClimbMix; one 160M OWT model; and a FineWeb SFT model named
-`EBFM-FineWeb-1B-CHAT`.
+The collection includes 135M, 477M, and 974M models trained on DCLM, FineWeb, and
+ClimbMix; one 135M OWT model; and a FineWeb SFT model named
+`EBFM-Fineweb-974M-CHAT`.
 
 Load a published model directly by its Hugging Face ID. The first call downloads
 and caches the weights and tokenizer:
@@ -97,7 +98,7 @@ and caches the weights and tokenizer:
 import torch
 from ebfm.modeling_ebfm import load_checkpoint
 
-model_id = "guan-wang/EBFM-FineWeb-1B-CHAT"
+model_id = "guan-wang/EBFM-Fineweb-974M-CHAT"
 model, tokenizer, hparams, device = load_checkpoint(model_id, device="cuda")
 tokens = tokenizer.encode("Hello, EBFM.", append=tokenizer.get_bos_token_id())
 input_ids = torch.tensor([tokens], dtype=torch.long, device=device)
@@ -118,7 +119,7 @@ Run the browser chat with the published SFT model:
 
 ```bash
 bash runs/chat.sh --web \
-  --checkpoint guan-wang/EBFM-FineWeb-1B-CHAT \
+  --checkpoint guan-wang/EBFM-Fineweb-974M-CHAT \
   --host 0.0.0.0 \
   --port 8000
 ```
@@ -142,12 +143,12 @@ TARGET_TOTAL_TOKENS=100000000 bash runs/train.sh
 # Fine-tuning: initialize from a published Hugging Face model.
 TARGET_TOTAL_TOKENS=100000000 bash runs/sft.sh \
   --training_task sft \
-  --finetuning_model_ckpt guan-wang/EBFM-DCLM-1B
+  --finetuning_model_ckpt guan-wang/EBFM-DCLM-974M
 
 # Position-wise BPB evaluation.
-MODEL_DIR="$(python -c 'from huggingface_hub import snapshot_download; print(snapshot_download(repo_id="guan-wang/EBFM-DCLM-1B"))')"
+MODEL_DIR="$(python -c 'from huggingface_hub import snapshot_download; print(snapshot_download(repo_id="guan-wang/EBFM-DCLM-974M"))')"
 bash runs/eval.sh \
-  --checkpoint guan-wang/EBFM-DCLM-1B \
+  --checkpoint guan-wang/EBFM-DCLM-974M \
   --dataset dclm \
   --data-dir data/dclm \
   --tokenizer-path "${MODEL_DIR}" \
@@ -156,14 +157,14 @@ bash runs/eval.sh \
 
 # QA evaluation.
 bash runs/qa.sh \
-  --checkpoint guan-wang/EBFM-DCLM-1B \
+  --checkpoint guan-wang/EBFM-DCLM-974M \
   --tokenizer-path "${MODEL_DIR}" \
   --eval-bundle data/eval_bundle \
   --output_root . \
   --run_name qa-dclm
 
 # Interactive generation.
-bash runs/chat.sh --checkpoint guan-wang/EBFM-FineWeb-1B-CHAT
+bash runs/chat.sh --checkpoint guan-wang/EBFM-Fineweb-974M-CHAT
 ```
 
 Chat, validation evaluation, QA evaluation, and SFT initialization accept
@@ -204,7 +205,7 @@ import torch
 from ebfm.modeling_ebfm import load_checkpoint
 
 model, tokenizer, hparams, device = load_checkpoint(
-    "guan-wang/EBFM-FineWeb-1B", device="cuda"
+    "guan-wang/EBFM-FineWeb-974M", device="cuda"
 )
 tokens = tokenizer.encode("hello", append=tokenizer.get_bos_token_id())
 input_ids = torch.tensor([tokens], dtype=torch.long, device=device)

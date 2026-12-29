@@ -963,12 +963,6 @@ if __name__ == "__main__":
         default=-1,
     )
     parser.add_argument(
-        "--adamw_vocab_to_embed_lr",
-        help="[Muon] Absolute vocab_to_embed learning rate",
-        type=float,
-        default=-1,
-    )
-    parser.add_argument(
         "--adamw_scalar_lr",
         help="[Muon] Absolute learning rate for transformer scalar parameters",
         type=float,

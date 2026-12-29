@@ -786,7 +786,6 @@ class ModelTrainer(LightningModule):
         Parameter groups follow the EBFM paper recipe:
         - ``alpha`` uses AdamW with a high learning rate and no decay.
         - Embeddings use AdamW with a separate learning rate and no decay.
-        - ``vocab_to_embed`` uses a conservative AdamW learning rate.
         - Scalar transformer and head parameters use AdamW without decay.
         - Matrix transformer and head parameters use Muon, grouped by shape.
 
@@ -802,15 +801,13 @@ class ModelTrainer(LightningModule):
         adam_betas = (self.hparams.beta1, self.hparams.beta2)
 
         adamw_embedding_lr = float(self.hparams.adamw_embedding_lr)
-        adamw_vocab_to_embed_lr = float(self.hparams.adamw_vocab_to_embed_lr)
         adamw_scalar_lr = float(self.hparams.adamw_scalar_lr)
-        if min(adamw_embedding_lr, adamw_vocab_to_embed_lr, adamw_scalar_lr) <= 0:
+        if min(adamw_embedding_lr, adamw_scalar_lr) <= 0:
             raise ValueError(
                 "The EBFM paper path requires positive absolute AdamW learning rates."
             )
         dmodel_scale = (self.hparams.embedding_dim / 768) ** -0.5
         embedding_lr = adamw_embedding_lr * dmodel_scale
-        vocab_to_embed_lr = adamw_vocab_to_embed_lr * dmodel_scale
         scalar_lr = adamw_scalar_lr * dmodel_scale
 
         alpha_lr = (
@@ -819,13 +816,6 @@ class ModelTrainer(LightningModule):
 
         alpha_params = self._alpha_optimizer_params()
         embedding_params = list(self.model.embeddings.parameters())
-
-        vocab_to_embed_params = []
-        if (
-            hasattr(self.model, "vocab_to_embed")
-            and self.model.vocab_to_embed is not None
-        ):
-            vocab_to_embed_params = list(self.model.vocab_to_embed.parameters())
 
         transformer_matrix_params = []
         transformer_scalar_params = []
@@ -857,17 +847,6 @@ class ModelTrainer(LightningModule):
                     kind="adamw",
                     params=embedding_params,
                     lr=embedding_lr,
-                    betas=adam_betas,
-                    eps=1e-10,
-                    weight_decay=0.0,
-                )
-            )
-        if vocab_to_embed_params:
-            param_groups.append(
-                dict(
-                    kind="adamw",
-                    params=vocab_to_embed_params,
-                    lr=vocab_to_embed_lr,
                     betas=adam_betas,
                     eps=1e-10,
                     weight_decay=0.0,
@@ -921,7 +900,6 @@ class ModelTrainer(LightningModule):
         num_adamw_params = (
             sum(p.numel() for p in alpha_params)
             + sum(p.numel() for p in embedding_params)
-            + sum(p.numel() for p in vocab_to_embed_params)
             + sum(p.numel() for p in transformer_scalar_params)
             + num_tf_head_scalar_params
         )
@@ -946,7 +924,6 @@ class ModelTrainer(LightningModule):
         )
         print(f"  Alpha LR: {alpha_lr} (AdamW) [EBFM-specific]")
         print(f"  Embedding LR: {embedding_lr} (AdamW)")
-        print(f"  vocab_to_embed LR: {vocab_to_embed_lr} (AdamW) [EBFM-specific, used by MCMC]")
         print(f"  Scalar LR: {scalar_lr} (AdamW)")
         print(
             f"  dmodel scaling: {dmodel_scale:.4f} (dim={self.hparams.embedding_dim})"

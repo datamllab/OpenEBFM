@@ -20,6 +20,7 @@
 
 ## 🎉 更新
 
+- **2026-12-29** — ✨✨ 移除未使用的 `vocab_to_embed` 层，并更新参数规模扩展图。
 - **2026-10-23** — ✨✨ 技术报告发布，见[技术报告](https://arxiv.org/pdf/2610.33005)。
 - **2026-10-07** — ✨✨ 完整代码库发布。
 
@@ -69,8 +70,8 @@ DCLM 和 FineWeb 上，零样本准确率随模型规模提升，也会随训练
 
 预训练模型发布在
 [EBFM Hugging Face collection](https://huggingface.co/collections/guan-wang/openebfm)
-中。Collection 包含基于 DCLM、FineWeb 和 ClimbMix 训练的 160M、520M 和 1B
-参数规模模型；一个 160M OWT 模型；以及一个名为 `EBFM-FineWeb-1B-CHAT` 的
+中。Collection 包含基于 DCLM、FineWeb 和 ClimbMix 训练的 135M、477M 和 974M
+参数规模模型；一个 135M OWT 模型；以及一个名为 `EBFM-Fineweb-974M-CHAT` 的
 FineWeb SFT 模型。
 
 可以直接通过 Hugging Face 模型 ID 加载已发布模型。首次加载会自动下载
@@ -80,7 +81,7 @@ FineWeb SFT 模型。
 import torch
 from ebfm.modeling_ebfm import load_checkpoint
 
-model_id = "guan-wang/EBFM-FineWeb-1B-CHAT"
+model_id = "guan-wang/EBFM-Fineweb-974M-CHAT"
 model, tokenizer, hparams, device = load_checkpoint(model_id, device="cuda")
 tokens = tokenizer.encode("Hello, EBFM.", append=tokenizer.get_bos_token_id())
 input_ids = torch.tensor([tokens], dtype=torch.long, device=device)
@@ -101,7 +102,7 @@ print(logits.shape)
 
 ```bash
 bash runs/chat.sh --web \
-  --checkpoint guan-wang/EBFM-FineWeb-1B-CHAT \
+  --checkpoint guan-wang/EBFM-Fineweb-974M-CHAT \
   --host 0.0.0.0 \
   --port 8000
 ```
@@ -125,12 +126,12 @@ TARGET_TOTAL_TOKENS=100000000 bash runs/train.sh
 # Fine-tuning: initialize from a published Hugging Face model.
 TARGET_TOTAL_TOKENS=100000000 bash runs/sft.sh \
   --training_task sft \
-  --finetuning_model_ckpt guan-wang/EBFM-DCLM-1B
+  --finetuning_model_ckpt guan-wang/EBFM-DCLM-974M
 
 # Position-wise BPB evaluation.
-MODEL_DIR="$(python -c 'from huggingface_hub import snapshot_download; print(snapshot_download(repo_id="guan-wang/EBFM-DCLM-1B"))')"
+MODEL_DIR="$(python -c 'from huggingface_hub import snapshot_download; print(snapshot_download(repo_id="guan-wang/EBFM-DCLM-974M"))')"
 bash runs/eval.sh \
-  --checkpoint guan-wang/EBFM-DCLM-1B \
+  --checkpoint guan-wang/EBFM-DCLM-974M \
   --dataset dclm \
   --data-dir data/dclm \
   --tokenizer-path "${MODEL_DIR}" \
@@ -139,14 +140,14 @@ bash runs/eval.sh \
 
 # QA evaluation.
 bash runs/qa.sh \
-  --checkpoint guan-wang/EBFM-DCLM-1B \
+  --checkpoint guan-wang/EBFM-DCLM-974M \
   --tokenizer-path "${MODEL_DIR}" \
   --eval-bundle data/eval_bundle \
   --output_root . \
   --run_name qa-dclm
 
 # Interactive generation.
-bash runs/chat.sh --checkpoint guan-wang/EBFM-FineWeb-1B-CHAT
+bash runs/chat.sh --checkpoint guan-wang/EBFM-Fineweb-974M-CHAT
 ```
 
 Chat、验证集评估、QA 评估和 SFT 初始化均可直接使用 Hugging Face 模型 ID。BPB
@@ -184,7 +185,7 @@ import torch
 from ebfm.modeling_ebfm import load_checkpoint
 
 model, tokenizer, hparams, device = load_checkpoint(
-    "guan-wang/EBFM-FineWeb-1B", device="cuda"
+    "guan-wang/EBFM-FineWeb-974M", device="cuda"
 )
 tokens = tokenizer.encode("hello", append=tokenizer.get_bos_token_id())
 input_ids = torch.tensor([tokens], dtype=torch.long, device=device)

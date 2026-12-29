@@ -270,7 +270,7 @@ class RustBPETokenizer:
         return ids
 
 
-HF_TOKENIZER_REPO = "guan-wang/EBFM-ClimbMix-160M"
+HF_TOKENIZER_REPO = "guan-wang/EBFM-ClimbMix-135M"
 
 
 def ensure_tokenizer_assets(tokenizer_dir, filenames):

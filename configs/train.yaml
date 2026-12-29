@@ -52,7 +52,6 @@ muon_ns_steps: 5
 muon_beta2: 0.95
 muon_momentum_warmup_steps: 300
 adamw_embedding_lr: 0.3
-adamw_vocab_to_embed_lr: 0.01
 adamw_scalar_lr: 0.04
 adamw_dmodel_lr_scaling: true
 ffn_dim_multiplier: 2.67

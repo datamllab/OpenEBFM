@@ -971,18 +971,6 @@ class EBFM_NLP(_EBFMModule):
             weight_initialization_gain=self.hparams.weight_initialization_gain,
         )
 
-        self.vocab_to_embed = nn.Linear(
-            self.vocab_size,
-            self.hparams.embedding_dim,
-            bias=False,
-            device=self.device,
-        )
-        init_whole_model_weights(
-            self.vocab_to_embed,
-            self.hparams.weight_initialization_method,
-            weight_initialization_gain=self.hparams.weight_initialization_gain,
-        )
-
         self.transformer = setup_ebfm(self.hparams)
 
         self.use_tf_head = True
@@ -1627,6 +1615,7 @@ def _normalize_legacy_state_dict(state_dict):
             for key, value in normalized.items()
             if not key.startswith(eager_prefix)
         }
+    normalized.pop("vocab_to_embed.weight", None)
     return normalized
 
 
@@ -1735,6 +1724,7 @@ if EBFMConfig is not None and PreTrainedModel is not None and PreTrainedTokenize
         config_class = EBFMConfig
         base_model_prefix = "ebfm"
         main_input_name = "input_ids"
+        _keys_to_ignore_on_load_unexpected = [r"^ebfm\.vocab_to_embed\.weight$"]
 
         def _init_weights(self, module):
             del module
